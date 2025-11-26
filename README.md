@@ -558,7 +558,7 @@ ini_set('display_errors', 1);
 - **Security**: Always use prepared statements and input validation
 
 ## 📝 License
-
+                  
 This project is developed for Barangay San Miguel, Pasig City, Metro Manila.
 
 ---
@@ -566,14 +566,10 @@ This project is developed for Barangay San Miguel, Pasig City, Metro Manila.
 **Version**: 2.0  
 **Last Updated**: December 2024  
 **Maintainer**: Barangay San Miguel Development Team
+**Developers**: YN Developers
+**Members**: Joshua Anoos and Jeomaric Penaflor
 
-## 📞 Support
 
-For technical support or questions:
-1. Check the documentation in the `Document/` directory
-2. Review PHP error logs
-3. Check browser console for JavaScript errors
-4. Verify database connectivity and permissions
 
 ---
 
