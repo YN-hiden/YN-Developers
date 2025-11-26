@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Online Incident Reporting Recommender System - Philippine Address Component</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .address-form {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 600;
+            color: #374151;
+        }
+        
+        .form-group select,
+        .form-group input {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #d1d5db;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border-color 0.3s ease;
+        }
+        
+        .form-group select:focus,
+        .form-group input:focus {
+            outline: none;
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+        }
+        
+        .form-group select:disabled {
+            background-color: #f9fafb;
+            color: #6b7280;
+            cursor: not-allowed;
+        }
+        
+        .form-group input[readonly] {
+            background-color: #f9fafb;
+            color: #6b7280;
+        }
+        
+        .map-container {
+            height: 400px;
+            border: 2px solid #d1d5db;
+            border-radius: 8px;
+            margin-top: 20px;
+        }
+        
+        .coordinates-display {
+            background-color: #f3f4f6;
+            padding: 10px;
+            border-radius: 8px;
+            margin-top: 10px;
+            font-family: monospace;
+            font-size: 14px;
+        }
+        
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+        
+        .grid-3 {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 20px;
+        }
+        
+        @media (max-width: 768px) {
+            .grid-2,
+            .grid-3 {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body class="bg-gray-50">
+    <div class="address-form">
+        <h1 class="text-3xl font-bold text-center mb-8 text-gray-800">
+            Online Incident Reporting Recommender System
+        </h1>
+        
+        <div class="bg-white p-6 rounded-lg shadow-lg">
+            <h2 class="text-xl font-semibold mb-6 text-gray-700">Complainant's Address Information</h2>
+            
+            <form id="addressForm">
+                <!-- Region Selection -->
+                <div class="form-group">
+                    <label for="region">Region *</label>
+                    <select id="region" name="region" required>
+                        <option value="">Select Region</option>
+                    </select>
+                </div>
+                
+                <!-- City/Municipality Selection -->
+                <div class="form-group">
+                    <label for="city">City / Municipality *</label>
+                    <select id="city" name="city" required disabled>
+                        <option value="">Select City/Municipality</option>
+                    </select>
+                </div>
+                
+                <!-- Barangay Selection -->
+                <div class="form-group">
+                    <label for="barangay">Barangay *</label>
+                    <select id="barangay" name="barangay" required disabled>
+                        <option value="">Select Barangay</option>
+                    </select>
+                </div>
+                
+                <!-- Street Address -->
+                <div class="form-group">
+                    <label for="streetAddress">Street Name, Building, House No. *</label>
+                    <input type="text" id="streetAddress" name="streetAddress" placeholder="Enter detailed street address" required>
+                </div>
+                
+                <!-- Map Container -->
+                <div class="form-group">
+                    <label>Precise Location on Map</label>
+                    <div id="map" class="map-container"></div>
+                    <div id="coordinates" class="coordinates-display">
+                        Coordinates: Not selected
+                    </div>
+                </div>
+                
+                <!-- Submit Button -->
+                <div class="form-group">
+                    <button type="submit" class="w-full bg-blue-600 text-white py-3 px-6 rounded-lg font-semibold hover:bg-blue-700 transition-colors">
+                        Submit Address Information
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // Philippine Address Data Structure
+        const philippineAddressData = {
+            "National Capital Region (NCR)": {
+                "Metro Manila": {
+                    "City of Pasig": {
+                        "postalCode": "1600",
+                        "barangays": [
+                            "San Miguel",
+                            "San Antonio",
+                            "San Nicolas",
+                            "Santa Cruz",
+                            "Santa Rosa",
+                            "Santo Tomas",
+                            "Sumilang",
+                            "Ugong",
+                            "Valenzuela",
+                            "Caniogan",
+                            "Capitolio",
+                            "Dela Paz",
+                            "Kalawaan",
+                            "Manggahan",
+                            "Maybunga",
+                            "Ortigas",
+                            "Pineda",
+                            "Rosario",
+                            "Santolan",
+                            "Sta. Lucia"
+                        ]
+                    },
+                    "City of Quezon": {
+                        "postalCode": "1100",
+                        "barangays": [
+                            "Alicia",
+                            "Amihan",
+                            "Apolonio Samson",
+                            "Aurora",
+                            "Baesa",
+                            "Bagbag",
+                            "Bagong Lipunan ng Crame",
+                            "Bagong Pag-asa",
+                            "Bagong Silangan",
+                            "Bagumbayan",
+                            "Bagumbuhay",
+                            "Bahay Toro",
+                            "Balingasa",
+                            "Balong Bato",
+                            "Batasan Hills",
+                            "Bayani",
+                            "Blue Ridge A",
+                            "Blue Ridge B",
+                            "Botocan",
+                            "Bungad"
+                        ]
+                    },
+                    "City of Caloocan": {
+                        "postalCode": "",
+                        "barangays": []
+                    },
+                    "City of Las Piñas": {
+                        "postalCode": "",
+                        "barangays": []
+                    },
+                    "City of Malabon": {
+                        "postalCode": "",
+                        "barangays": []
+                    },
+                    "City of Mandaluyong": {
+                        "postalCode": "",
+                        "barangays": []
+                    },
+                    "City of Marikina": {
+                        "postalCode": "",
+                        "barangays": []
+                    },
+                    "City of Muntinlupa": {
+                        "postalCode": "",
+                        "barangays": []
+                    },
+                    "City of Navotas": {
+                        "postalCode": "",
+                        "barangays": []
+                    },
+                    "City of Parañaque": {
+                        "postalCode": "",
+                        "barangays": []
+                    },
+                    "City of Pasay": {
+                        "postalCode": "",
+                        "barangays": []
+                    },
+                    "City of San Juan": {
+                        "postalCode": "",
+                        "barangays": []
+                    },
+                    "City of Taguig": {
+                        "postalCode": "",
+                        "barangays": []
+                    },
+                    "City of Valenzuela": {
+                        "postalCode": "",
+                        "barangays": []
+                    },
+                    "Pateros": {
+                        "postalCode": "",
+                        "barangays": []
+                    },
+                    "City of Makati": {
+                        "postalCode": "1200",
+                        "barangays": [
+                            "Bangkal",
+                            "Bel-Air",
+                            "Carmona",
+                            "Cembo",
+                            "Comembo",
+                            "Dasmariñas",
+                            "East Rembo",
+                            "Forbes Park",
+                            "Guadalupe Nuevo",
+                            "Guadalupe Viejo",
+                            "Kasilawan",
+                            "La Paz",
+                            "Magallanes",
+                            "Olympia",
+                            "Palanan",
+                            "Pembo",
+                            "Pinagkaisahan",
+                            "Pio del Pilar",
+                            "Pitogo",
+                            "Poblacion"
+                        ]
+                    },
+                    "City of Manila": {
+                        "postalCode": "1000",
+                        "barangays": [
+                            "Binondo",
+                            "Ermita",
+                            "Intramuros",
+                            "Malate",
+                            "Paco",
+                            "Pandacan",
+                            "Port Area",
+                            "Quiapo",
+                            "Sampaloc",
+                            "San Andres Bukid",
+                            "San Miguel",
+                            "San Nicolas",
+                            "Santa Ana",
+                            "Santa Cruz",
+                            "Santa Mesa",
+                            "Tondo",
+                            "San Juan",
+                            "Sta. Ana",
+                            "Sta. Cruz",
+                            "Sta. Mesa"
+                        ]
+                    }
+                }
+            },
+            "Cordillera Administrative Region (CAR)": {},
+            "Region I (Ilocos Region)": {},
+            "Region II (Cagayan Valley)": {},
+            "Region IV-A (CALABARZON)": {
+                "Cavite": {
+                    "City of Cavite": {
+                        "postalCode": "4100",
+                        "barangays": [
+                            "San Antonio",
+                            "San Roque",
+                            "Santa Cruz",
+                            "Caridad",
+                            "Dalahican",
+                            "Magallanes",
+                            "Muzon",
+                            "Sangley Point",
+                            "San Jose",
+                            "San Sebastian"
+                        ]
+                    },
+                    "City of Tagaytay": {
+                        "postalCode": "4120",
+                        "barangays": [
+                            "Bagong Tubig",
+                            "Calvary Hill",
+                            "Dapdap East",
+                            "Dapdap West",
+                            "Francisco",
+                            "Guinhawa North",
+                            "Guinhawa South",
+                            "Iruhin East",
+                            "Iruhin West",
+                            "Kaybagal North",
+                            "Kaybagal South",
+                            "Maharlika East",
+                            "Maharlika West",
+                            "Maitim 2nd",
+                            "Maitim 1st",
+                            "Neogan",
+                            "Patutong Malaki North",
+                            "Patutong Malaki South",
+                            "San Jose",
+                            "Sungay East",
+                            "Sungay West",
+                            "Tolentino East",
+                            "Tolentino West",
+                            "Zambal"
+                        ]
+                    }
+                },
+                "Laguna": {
+                    "City of Calamba": {
+                        "postalCode": "4027",
+                        "barangays": [
+                            "Bagong Kalsada",
+                            "Banadero",
+                            "Banlic",
+                            "Barandal",
+                            "Barangay 1",
+                            "Barangay 2",
+                            "Barangay 3",
+                            "Barangay 4",
+                            "Barangay 5",
+                            "Barangay 6",
+                            "Barangay 7",
+                            "Bucal",
+                            "Bunggo",
+                            "Burol",
+                            "Camaligan",
+                            "Canlubang",
+                            "Halang",
+                            "Hornalan",
+                            "Kay-Anlog",
+                            "La Mesa",
+                            "Lawin",
+                            "Lecheria",
+                            "Lingga",
+                            "Looc",
+                            "Mabato",
+                            "Majada Labas",
+                            "Makiling",
+                            "Mapagong",
+                            "Masili",
+                            "Maunong",
+                            "Mayapa",
+                            "Milagrosa",
+                            "Paciano Rizal",
+                            "Palingon",
+                            "Palo-Alto",
+                            "Pansol",
+                            "Parian",
+                            "Prinza",
+                            "Punta",
+                            "Puting Lupa",
+                            "Real",
+                            "Saimsim",
+                            "Sampiruhan",
+                            "San Cristobal",
+                            "San Jose",
+                            "San Juan",
+                            "Sirang Lupa",
+                            "Sucol",
+                            "Turbina",
+                            "Ulango",
+                            "Uwisan"
+                        ]
+                    }
+                }
+            },
+            "Region III (Central Luzon)": {
+                "Bulacan": {
+                    "City of Malolos": {
+                        "postalCode": "3000",
+                        "barangays": [
+                            "Anilao",
+                            "Atlag",
+                            "Babatnin",
+                            "Bagna",
+                            "Bagong Silang",
+                            "Balaong",
+                            "Balayong",
+                            "Balite",
+                            "Bangkal",
+                            "Barihan",
+                            "Baritan",
+                            "Bulihan",
+                            "Bungahan",
+                            "Caingin",
+                            "Calero",
+                            "Caliligawan",
+                            "Canalate",
+                            "Caniogan",
+                            "Catmon",
+                            "Cofradia",
+                            "Dakila",
+                            "Dampalit",
+                            "Dulong Bayan",
+                            "Estrella",
+                            "Fatima",
+                            "Gen. T. de Leon",
+                            "Guinhawa",
+                            "Hulong Duhat",
+                            "Iba",
+                            "Ligas",
+                            "Liwas",
+                            "Longos",
+                            "Look 1st",
+                            "Look 2nd",
+                            "Lugam",
+                            "Mabolo",
+                            "Mambog",
+                            "Masile",
+                            "Matimbo",
+                            "Mojon",
+                            "Namayan",
+                            "Niugan",
+                            "Pamarawan",
+                            "Panasahan",
+                            "Pinagbakahan",
+                            "San Agustin",
+                            "San Gabriel",
+                            "San Juan",
+                            "San Pablo",
+                            "San Vicente",
+                            "Santiago",
+                            "Santisima Trinidad",
+                            "Santo Cristo",
+                            "Santo Niño",
+                            "Santo Rosario",
+                            "Sumapang Bata",
+                            "Sumapang Matanda",
+                            "Taal",
+                            "Tikay",
+                            "Tugatog"
+                        ]
+                    }
+                }
+            }
+            ,
+            "Region IV-B (MIMAROPA)": {},
+            "Region V (Bicol Region)": {}
+        };
+
+        // Global variables
+        let map;
+        let marker;
+        let selectedCoordinates = null;
+
+        // Initialize the application
+        document.addEventListener('DOMContentLoaded', async function() {
+            // Try loading full dataset from /data/ph-addresses.json as fallback store (demo page)
+            try {
+                const res = await fetch('/data/ph-addresses.json', { cache: 'no-store' });
+                if (res.ok) {
+                    const data = await res.json();
+                    if (data && typeof data === 'object' && Object.keys(data).length > 0) {
+                        philippineAddressData = data;
+                    }
+                }
+            } catch (e) { /* fallback to inline data */ }
+
+            await initializeDropdowns();
+            initializeMap();
+            setupEventListeners();
+        });
+
+        // Initialize dropdowns with region data
+        function initializeDropdowns() {
+            const regionSelect = document.getElementById('region');
+            
+            // Populate regions
+            Object.keys(philippineAddressData).forEach(region => {
+                const option = document.createElement('option');
+                option.value = region;
+                option.textContent = region;
+                regionSelect.appendChild(option);
+            });
+        }
+
+        // Setup event listeners for cascading dropdowns
+        function setupEventListeners() {
+            const regionSelect = document.getElementById('region');
+            const citySelect = document.getElementById('city');
+            const barangaySelect = document.getElementById('barangay');
+
+            regionSelect.addEventListener('change', function() {
+                updateCityDropdownByRegion();
+            });
+
+            citySelect.addEventListener('change', function() {
+                updateBarangayDropdown(this.value);
+            });
+
+            barangaySelect.addEventListener('change', function() {
+                // Optional: Add any barangay-specific logic here
+            });
+        }
+
+        // Update city dropdown directly based on selected region
+        function updateCityDropdownByRegion() {
+            const regionSelect = document.getElementById('region');
+            const citySelect = document.getElementById('city');
+            const barangaySelect = document.getElementById('barangay');
+
+            clearDropdown(citySelect);
+            clearDropdown(barangaySelect);
+
+            const selectedRegion = regionSelect.value;
+            if (selectedRegion && philippineAddressData[selectedRegion]) {
+                citySelect.disabled = false;
+                const provinces = Object.keys(philippineAddressData[selectedRegion]);
+                const citySet = new Set();
+                provinces.forEach(p => {
+                    Object.keys(philippineAddressData[selectedRegion][p]).forEach(city => citySet.add(city));
+                });
+                const frag = document.createDocumentFragment();
+                Array.from(citySet).forEach(city => {
+                    const option = document.createElement('option');
+                    option.value = city;
+                    option.textContent = city;
+                    frag.appendChild(option);
+                });
+                citySelect.appendChild(frag);
+            } else {
+                citySelect.disabled = true;
+                barangaySelect.disabled = true;
+            }
+        }
+
+        // Update barangay dropdown based on selected city
+        function updateBarangayDropdown(selectedCity) {
+            const regionSelect = document.getElementById('region');
+            const barangaySelect = document.getElementById('barangay');
+
+            // Clear barangay dropdown
+            clearDropdown(barangaySelect);
+
+            const selectedRegion = regionSelect.value;
+            
+            // Find city under any province in the selected region
+            let cityNode = null;
+            if (selectedCity && philippineAddressData[selectedRegion]) {
+                for (const prov of Object.keys(philippineAddressData[selectedRegion])) {
+                    if (philippineAddressData[selectedRegion][prov][selectedCity]) {
+                        cityNode = philippineAddressData[selectedRegion][prov][selectedCity];
+                        break;
+                    }
+                }
+            }
+            
+            if (cityNode && cityNode.barangays && cityNode.barangays.length > 0) {
+                barangaySelect.disabled = false;
+                const frag = document.createDocumentFragment();
+                cityNode.barangays.forEach(barangay => {
+                    const option = document.createElement('option');
+                    option.value = barangay;
+                    option.textContent = barangay;
+                    frag.appendChild(option);
+                });
+                barangaySelect.appendChild(frag);
+            } else {
+                barangaySelect.disabled = true;
+            }
+        }
+
+        
+
+        // Clear dropdown options
+        function clearDropdown(selectElement) {
+            selectElement.innerHTML = '<option value="">Select ' + selectElement.id.charAt(0).toUpperCase() + selectElement.id.slice(1) + '</option>';
+        }
+
+        // Initialize Leaflet map
+        function initializeMap() {
+            // Center map on Philippines
+            map = L.map('map').setView([12.8797, 121.7740], 6);
+
+            // Add OpenStreetMap tiles
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '© OpenStreetMap contributors'
+            }).addTo(map);
+
+            // Add draggable marker
+            marker = L.marker([12.8797, 121.7740], {
+                draggable: true
+            }).addTo(map);
+
+            // Update coordinates when marker is dragged
+            marker.on('dragend', function(e) {
+                const lat = e.target.getLatLng().lat;
+                const lng = e.target.getLatLng().lng;
+                selectedCoordinates = { lat: lat, lng: lng };
+                
+                document.getElementById('coordinates').textContent = 
+                    `Coordinates: ${lat.toFixed(6)}, ${lng.toFixed(6)}`;
+                
+                console.log('Selected coordinates:', selectedCoordinates);
+            });
+
+            // Initial coordinates display
+            document.getElementById('coordinates').textContent = 
+                `Coordinates: ${marker.getLatLng().lat.toFixed(6)}, ${marker.getLatLng().lng.toFixed(6)}`;
+        }
+
+        // Form submission handler
+        document.getElementById('addressForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const formData = new FormData(this);
+            const addressData = {
+                region: formData.get('region'),
+                city: formData.get('city'),
+                barangay: formData.get('barangay'),
+                streetAddress: formData.get('streetAddress'),
+                coordinates: selectedCoordinates
+            };
+            
+            console.log('Address Data:', addressData);
+            alert('Address information submitted! Check console for details.');
+        });
+    </script>
+</body>
+</html>

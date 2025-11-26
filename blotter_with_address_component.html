@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Blotter Form with Philippine Address Component</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="js/philippine-address-component.js"></script>
+    <style>
+        body { font-family: 'Poppins', sans-serif; }
+        .form-section {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+    </style>
+</head>
+<body class="bg-gray-50 p-6">
+    <div class="max-w-4xl mx-auto">
+        <h1 class="text-3xl font-bold text-center mb-8 text-gray-800">
+            Blotter Form with Philippine Address Component
+        </h1>
+        
+        <form id="blotterForm" class="space-y-6">
+            <!-- Basic Information Section -->
+            <div class="form-section">
+                <h2 class="text-xl font-semibold mb-4 text-gray-700">Basic Information</h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label for="complainant_name" class="block text-sm font-medium text-gray-700 mb-1">Complainant Name *</label>
+                        <input type="text" id="complainant_name" name="complainant_name" 
+                               class="w-full p-2 border border-gray-300 rounded-md shadow-sm" required>
+                    </div>
+                    <div>
+                        <label for="incident_type" class="block text-sm font-medium text-gray-700 mb-1">Incident Type *</label>
+                        <input type="text" id="incident_type" name="incident_type" 
+                               class="w-full p-2 border border-gray-300 rounded-md shadow-sm" required>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Address Information Section -->
+            <div class="form-section">
+                <h2 class="text-xl font-semibold mb-4 text-gray-700">Complainant Address Information</h2>
+                <div id="complainantAddress"></div>
+            </div>
+            
+            <!-- Victim Information Section -->
+            <div class="form-section">
+                <h2 class="text-xl font-semibold mb-4 text-gray-700">Victim Information</h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label for="victim_name" class="block text-sm font-medium text-gray-700 mb-1">Victim Name *</label>
+                        <input type="text" id="victim_name" name="victim_name" 
+                               class="w-full p-2 border border-gray-300 rounded-md shadow-sm" required>
+                    </div>
+                    <div>
+                        <label for="victim_age" class="block text-sm font-medium text-gray-700 mb-1">Victim Age *</label>
+                        <input type="number" id="victim_age" name="victim_age" 
+                               class="w-full p-2 border border-gray-300 rounded-md shadow-sm" required>
+                    </div>
+                </div>
+                
+                <!-- Victim Address -->
+                <div class="mt-4">
+                    <h3 class="text-lg font-medium mb-3 text-gray-600">Victim Address Information</h3>
+                    <div id="victimAddress"></div>
+                </div>
+            </div>
+            
+            <!-- Incident Details Section -->
+            <div class="form-section">
+                <h2 class="text-xl font-semibold mb-4 text-gray-700">Incident Details</h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label for="incident_date" class="block text-sm font-medium text-gray-700 mb-1">Incident Date *</label>
+                        <input type="date" id="incident_date" name="incident_date" 
+                               class="w-full p-2 border border-gray-300 rounded-md shadow-sm" required>
+                    </div>
+                    <div>
+                        <label for="incident_time" class="block text-sm font-medium text-gray-700 mb-1">Incident Time *</label>
+                        <input type="time" id="incident_time" name="incident_time" 
+                               class="w-full p-2 border border-gray-300 rounded-md shadow-sm" required>
+                    </div>
+                </div>
+                
+                <div class="mt-4">
+                    <label for="incident_description" class="block text-sm font-medium text-gray-700 mb-1">Incident Description *</label>
+                    <textarea id="incident_description" name="incident_description" rows="4" 
+                              class="w-full p-2 border border-gray-300 rounded-md shadow-sm" required></textarea>
+                </div>
+            </div>
+            
+            <!-- Submit Button -->
+            <div class="form-section text-center">
+                <button type="submit" class="bg-blue-600 text-white px-8 py-3 rounded-lg font-semibold hover:bg-blue-700 transition-colors">
+                    Submit Blotter Report
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <script>
+        // Initialize Philippine Address Components
+        let complainantAddressComponent;
+        let victimAddressComponent;
+        
+        document.addEventListener('DOMContentLoaded', function() {
+            // Initialize complainant address component
+            complainantAddressComponent = new PhilippineAddressComponent('complainantAddress', {
+                showMap: true,
+                mapHeight: '300px',
+                required: true
+            });
+            
+            // Initialize victim address component
+            victimAddressComponent = new PhilippineAddressComponent('victimAddress', {
+                showMap: true,
+                mapHeight: '300px',
+                required: true
+            });
+            
+            // Set today's date as default
+            document.getElementById('incident_date').value = new Date().toISOString().split('T')[0];
+        });
+        
+        // Form submission handler
+        document.getElementById('blotterForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            // Validate address components
+            if (!complainantAddressComponent.validate()) {
+                alert('Please complete the complainant address information.');
+                return;
+            }
+            
+            if (!victimAddressComponent.validate()) {
+                alert('Please complete the victim address information.');
+                return;
+            }
+            
+            // Collect form data
+            const formData = new FormData(this);
+            const blotterData = {
+                // Basic information
+                complainant_name: formData.get('complainant_name'),
+                incident_type: formData.get('incident_type'),
+                victim_name: formData.get('victim_name'),
+                victim_age: formData.get('victim_age'),
+                incident_date: formData.get('incident_date'),
+                incident_time: formData.get('incident_time'),
+                incident_description: formData.get('incident_description'),
+                
+                // Address information
+                complainant_address: complainantAddressComponent.getAddressData(),
+                victim_address: victimAddressComponent.getAddressData()
+            };
+            
+            console.log('Blotter Data:', blotterData);
+            
+            // Here you would typically send the data to your server
+            alert('Blotter report submitted successfully! Check console for details.');
+            
+            // Optional: Reset form
+            // this.reset();
+            // complainantAddressComponent.setAddressData({});
+            // victimAddressComponent.setAddressData({});
+        });
+        
+        // Example: Pre-fill address data (useful for editing existing records)
+        function prefillAddressData() {
+            const sampleComplainantAddress = {
+                region: "National Capital Region (NCR)",
+                province: "Metro Manila",
+                city: "Pasig City",
+                barangay: "San Miguel",
+                streetAddress: "123 Main Street, Building A",
+                coordinates: { lat: 14.5764, lng: 121.0851 }
+            };
+            
+            const sampleVictimAddress = {
+                region: "National Capital Region (NCR)",
+                province: "Metro Manila",
+                city: "Quezon City",
+                barangay: "Alicia",
+                streetAddress: "456 Oak Avenue, Unit 2B",
+                coordinates: { lat: 14.6760, lng: 121.0437 }
+            };
+            
+            complainantAddressComponent.setAddressData(sampleComplainantAddress);
+            victimAddressComponent.setAddressData(sampleVictimAddress);
+        }
+        
+        // Add a button to test pre-filling (for demonstration)
+        const testButton = document.createElement('button');
+        testButton.textContent = 'Test: Pre-fill Sample Addresses';
+        testButton.className = 'bg-green-600 text-white px-4 py-2 rounded-lg font-semibold hover:bg-green-700 transition-colors mt-4';
+        testButton.onclick = prefillAddressData;
+        document.querySelector('.form-section.text-center').appendChild(testButton);
+    </script>
+</body>
+</html>
